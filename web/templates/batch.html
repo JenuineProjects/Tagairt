@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="form-section">
+        <h2>Batch Reference Formatting</h2>
+        <p>Add multiple references and format them all at once.</p>
+
+        <div class="batch-controls">
+            <div class="form-group">
+                <label for="batch-format">Output Format</label>
+                <select id="batch-format">
+                    {% for value, label in format_choices %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- Reference List -->
+        <div id="references-list" class="references-list">
+            <p class="empty-message" id="empty-message">No references added yet. Click "Add Reference" to start.</p>
+        </div>
+
+        <div class="batch-buttons">
+            <button class="btn-primary" onclick="showAddForm()">+ Add Reference</button>
+            <button class="btn-secondary" onclick="formatAll()" id="format-all-btn" disabled>Format All</button>
+        </div>
+    </div>
+
+    <!-- Add Reference Modal -->
+    <div id="add-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add Reference</h3>
+                <button class="btn-close" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="batch-add-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="modal-source-type">Source Type</label>
+                        <select id="modal-source-type" onchange="updateModalFields()">
+                            {% for value, label in source_types %}
+                            <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Authors -->
+                <fieldset id="modal-field-authors" class="modal-dynamic-field">
+                    <legend>Authors</legend>
+                    <div id="modal-authors-list">
+                        <div class="author-row">
+                            <input type="text" class="modal-author-surname" placeholder="Surname">
+                            <input type="text" class="modal-author-initials" placeholder="Initials">
+                            <label class="corporate-label"><input type="checkbox" class="modal-author-corporate"> Corporate</label>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-small" onclick="addModalAuthor()">+ Add Author</button>
+                </fieldset>
+
+                <!-- Editors -->
+                <fieldset id="modal-field-editors" class="modal-dynamic-field">
+                    <legend>Editors</legend>
+                    <div id="modal-editors-list">
+                        <div class="editor-row">
+                            <input type="text" class="modal-editor-surname" placeholder="Surname">
+                            <input type="text" class="modal-editor-initials" placeholder="Initials">
+                        </div>
+                    </div>
+                    <button type="button" class="btn-small" onclick="addModalEditor()">+ Add Editor</button>
+                </fieldset>
+
+                <!-- All fields -->
+                <div class="form-group modal-dynamic-field" id="modal-field-year">
+                    <label>Year</label>
+                    <input type="text" id="modal-year" placeholder="e.g. 2024">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-title">
+                    <label>Title</label>
+                    <input type="text" id="modal-title" placeholder="Title of the work">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-chapter_title">
+                    <label>Chapter Title</label>
+                    <input type="text" id="modal-chapter_title" placeholder="Chapter title">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-edition">
+                    <label>Edition</label>
+                    <input type="text" id="modal-edition" placeholder="e.g. 3">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-publisher">
+                    <label>Publisher</label>
+                    <input type="text" id="modal-publisher" placeholder="Publisher name">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-place_of_publication">
+                    <label>Place of Publication</label>
+                    <input type="text" id="modal-place_of_publication" placeholder="e.g. London">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-journal_name">
+                    <label>Journal Name</label>
+                    <input type="text" id="modal-journal_name" placeholder="Full journal name">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-volume">
+                    <label>Volume</label>
+                    <input type="text" id="modal-volume" placeholder="e.g. 12">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-issue">
+                    <label>Issue</label>
+                    <input type="text" id="modal-issue" placeholder="e.g. 3">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-page_range">
+                    <label>Pages</label>
+                    <input type="text" id="modal-page_range" placeholder="e.g. 45-67">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-doi">
+                    <label>DOI</label>
+                    <input type="text" id="modal-doi" placeholder="e.g. 10.1000/xyz123">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-month">
+                    <label>Month</label>
+                    <input type="text" id="modal-month" placeholder="e.g. January">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-conference_name">
+                    <label>Conference Name</label>
+                    <input type="text" id="modal-conference_name" placeholder="Conference name">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-conference_location">
+                    <label>Conference Location</label>
+                    <input type="text" id="modal-conference_location" placeholder="e.g. Dublin, Ireland">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-conference_date">
+                    <label>Conference Date</label>
+                    <input type="text" id="modal-conference_date" placeholder="e.g. 14-15 December 2023">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-url">
+                    <label>URL</label>
+                    <input type="text" id="modal-url" placeholder="https://...">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-accessed_date">
+                    <label>Accessed Date</label>
+                    <input type="text" id="modal-accessed_date" placeholder="e.g. 19 February 2026">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-thesis_type">
+                    <label>Thesis Type</label>
+                    <select id="modal-thesis_type">
+                        <option value="">Select...</option>
+                        <option value="PhD thesis">PhD Thesis</option>
+                        <option value="Master's thesis">Master's Thesis</option>
+                    </select>
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-institution">
+                    <label>Institution</label>
+                    <input type="text" id="modal-institution" placeholder="e.g. NCI">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-platform">
+                    <label>Platform</label>
+                    <input type="text" id="modal-platform" placeholder="e.g. X (Twitter)">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-post_date">
+                    <label>Post Date</label>
+                    <input type="text" id="modal-post_date" placeholder="e.g. 15 March 2024">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-channel">
+                    <label>Channel Name</label>
+                    <input type="text" id="modal-channel" placeholder="e.g. 3Blue1Brown">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-publication_name">
+                    <label>Publication Name</label>
+                    <input type="text" id="modal-publication_name" placeholder="e.g. The Irish Times">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-day_month">
+                    <label>Day & Month</label>
+                    <input type="text" id="modal-day_month" placeholder="e.g. 15 March">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-dataset_version">
+                    <label>Dataset Version</label>
+                    <input type="text" id="modal-dataset_version" placeholder="e.g. 2.1">
+                </div>
+                <div class="form-group modal-dynamic-field" id="modal-field-distributor">
+                    <label>Distributor</label>
+                    <input type="text" id="modal-distributor" placeholder="e.g. Kaggle">
+                </div>
+
+                <button type="button" class="btn-primary" onclick="addToBatch()">Add to List</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="batch-results" class="result-section" style="display: none;">
+        <h2>Formatted References</h2>
+        <div id="batch-output" class="result-box"></div>
+        <div class="batch-buttons">
+            <button class="btn-copy" onclick="copyToClipboard('batch-output')">Copy All</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SOURCE_TYPE_FIELDS = {{ source_type_fields | safe }};
+</script>
+{% endblock %}

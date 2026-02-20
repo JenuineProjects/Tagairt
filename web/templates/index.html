@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="form-section">
+        <h2>Format a Reference</h2>
+
+        {% if errors %}
+        <div class="error-box">
+            <strong>Please fix the following:</strong>
+            <ul>
+                {% for error in errors %}
+                <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <form method="POST" id="reference-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="source_type">Source Type</label>
+                    <select name="source_type" id="source_type">
+                        {% for value, label in source_types %}
+                        <option value="{{ value }}" {% if form_data.get('source_type') == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="format_style">Output Format</label>
+                    <select name="format_style" id="format_style">
+                        {% for value, label in format_choices %}
+                        <option value="{{ value }}" {% if form_data.get('format_style') == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Authors Section -->
+            <fieldset id="field-authors" class="dynamic-field">
+                <legend>Authors</legend>
+                <div id="authors-list">
+                    <div class="author-row">
+                        <input type="text" name="author_surname[]" placeholder="Surname" value="{{ form_data.getlist('author_surname[]')[0] if form_data.getlist('author_surname[]') else '' }}">
+                        <input type="text" name="author_initials[]" placeholder="Initials (e.g. J.A.)" value="{{ form_data.getlist('author_initials[]')[0] if form_data.getlist('author_initials[]') else '' }}">
+                        <label class="corporate-label"><input type="checkbox" name="author_corporate[]" value="0"> Corporate</label>
+                    </div>
+                </div>
+                <button type="button" class="btn-small" onclick="addAuthor()">+ Add Author</button>
+            </fieldset>
+
+            <!-- Editors Section -->
+            <fieldset id="field-editors" class="dynamic-field">
+                <legend>Editors</legend>
+                <div id="editors-list">
+                    <div class="editor-row">
+                        <input type="text" name="editor_surname[]" placeholder="Surname">
+                        <input type="text" name="editor_initials[]" placeholder="Initials (e.g. J.A.)">
+                    </div>
+                </div>
+                <button type="button" class="btn-small" onclick="addEditor()">+ Add Editor</button>
+            </fieldset>
+
+            <!-- Common Fields -->
+            <div class="form-row">
+                <div class="form-group dynamic-field" id="field-year">
+                    <label for="year">Year</label>
+                    <input type="text" name="year" id="year" placeholder="e.g. 2024" value="{{ form_data.get('year', '') }}">
+                </div>
+                <div class="form-group dynamic-field" id="field-title">
+                    <label for="title">Title</label>
+                    <input type="text" name="title" id="title" placeholder="Title of the work" value="{{ form_data.get('title', '') }}">
+                </div>
+            </div>
+
+            <!-- Chapter Title -->
+            <div class="form-group dynamic-field" id="field-chapter_title">
+                <label for="chapter_title">Chapter Title</label>
+                <input type="text" name="chapter_title" id="chapter_title" placeholder="Title of the chapter" value="{{ form_data.get('chapter_title', '') }}">
+            </div>
+
+            <!-- Book Fields -->
+            <div class="form-row">
+                <div class="form-group dynamic-field" id="field-edition">
+                    <label for="edition">Edition</label>
+                    <input type="text" name="edition" id="edition" placeholder="e.g. 3 or 3rd" value="{{ form_data.get('edition', '') }}">
+                </div>
+                <div class="form-group dynamic-field" id="field-publisher">
+                    <label for="publisher">Publisher</label>
+                    <input type="text" name="publisher" id="publisher" placeholder="Publisher name" value="{{ form_data.get('publisher', '') }}">
+                </div>
+                <div class="form-group dynamic-field" id="field-place_of_publication">
+                    <label for="place_of_publication">Place of Publication</label>
+                    <input type="text" name="place_of_publication" id="place_of_publication" placeholder="e.g. London" value="{{ form_data.get('place_of_publication', '') }}">
+                </div>
+            </div>
+
+            <!-- Journal Fields -->
+            <div class="form-row">
+                <div class="form-group dynamic-field" id="field-journal_name">
+                    <label for="journal_name">Journal Name</label>
+                    <input type="text" name="journal_name" id="journal_name" placeholder="Full journal name" value="{{ form_data.get('journal_name', '') }}">
+                </div>
+                <div class="form-group dynamic-field" id="field-volume">
+                    <label for="volume">Volume</label>
+                    <input type="text" name="volume" id="volume" placeholder="e.g. 12" value="{{ form_data.get('volume', '') }}">
+                </div>
+                <div class="form-group dynamic-field" id="field-issue">
+                    <label for="issue">Issue</label>
+                    <input type="text" name="issue" id="issue" placeholder="e.g. 3" value="{{ form_data.get('issue', '') }}">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group dynamic-field" id="field-page_range">
+                    <label for="page_range">Pages</label>
+                    <input type="text" name="page_range" id="page_range" placeholder="e.g. 45-67" value="{{ form_data.get('page_range', '') }}">
+                </div>
+                <div class="form-group dynamic-field" id="field-doi">
+                    <label for="doi">DOI</label>
+                    <input type="text" name="doi" id="doi" placeholder="e.g. 10.1000/xyz123" value="{{ form_data.get('doi', '') }}">
+                </div>
+                <div class="form-group dynamic-field" id="field-month">
+                    <label for="month">Month</label>
+                    <input type="text" name="month" id="month" placeholder="e.g. January" value="{{ form_data.get('month', '') }}">
+                </div>
+            </div>
+
+            <!-- Conference Fields -->
+            <div class="form-row">
+                <div class="form-group dynamic-field" id="field-conference_name">
+                    <label for="conference_name">Conference Name</label>
+                    <input type="text" name="conference_name" id="conference_name" placeholder="Full conference name" value="{{ form_data.get('conference_name', '') }}">
+                </div>
+                <div class="form-group dynamic-field" id="field-conference_location">
+                    <label for="conference_location">Conference Location</label>
+                    <input type="text" name="conference_location" id="conference_location" placeholder="e.g. Dublin, Ireland" value="{{ form_data.get('conference_location', '') }}">
+                </div>
+                <div class="form-group dynamic-field" id="field-conference_date">
+                    <label for="conference_date">Conference Date</label>
+                    <input type="text" name="conference_date" id="conference_date" placeholder="e.g. 14-15 December 2023" value="{{ form_data.get('conference_date', '') }}">
+                </div>
+            </div>
+
+            <!-- Online Fields -->
+            <div class="form-row">
+                <div class="form-group dynamic-field" id="field-url">
+                    <label for="url">URL</label>
+                    <input type="text" name="url" id="url" placeholder="https://..." value="{{ form_data.get('url', '') }}">
+                </div>
+                <div class="form-group dynamic-field" id="field-accessed_date">
+                    <label for="accessed_date">Accessed Date</label>
+                    <input type="text" name="accessed_date" id="accessed_date" placeholder="e.g. 19 February 2026 or 19/02/2026" value="{{ form_data.get('accessed_date', '') }}">
+                </div>
+            </div>
+
+            <!-- Thesis Fields -->
+            <div class="form-row">
+                <div class="form-group dynamic-field" id="field-thesis_type">
+                    <label for="thesis_type">Thesis Type</label>
+                    <select name="thesis_type" id="thesis_type">
+                        <option value="">Select...</option>
+                        <option value="PhD thesis" {% if form_data.get('thesis_type') == 'PhD thesis' %}selected{% endif %}>PhD Thesis</option>
+                        <option value="Master's thesis" {% if form_data.get('thesis_type') == "Master's thesis" %}selected{% endif %}>Master's Thesis</option>
+                        <option value="Undergraduate dissertation" {% if form_data.get('thesis_type') == 'Undergraduate dissertation' %}selected{% endif %}>Undergraduate Dissertation</option>
+                    </select>
+                </div>
+                <div class="form-group dynamic-field" id="field-institution">
+                    <label for="institution">Institution</label>
+                    <input type="text" name="institution" id="institution" placeholder="e.g. National College of Ireland" value="{{ form_data.get('institution', '') }}">
+                </div>
+            </div>
+
+            <!-- Social Media / Video Fields -->
+            <div class="form-row">
+                <div class="form-group dynamic-field" id="field-platform">
+                    <label for="platform">Platform</label>
+                    <input type="text" name="platform" id="platform" placeholder="e.g. X (Twitter), LinkedIn" value="{{ form_data.get('platform', '') }}">
+                </div>
+                <div class="form-group dynamic-field" id="field-post_date">
+                    <label for="post_date">Post Date</label>
+                    <input type="text" name="post_date" id="post_date" placeholder="e.g. 15 March 2024 or 15/03/2024" value="{{ form_data.get('post_date', '') }}">
+                </div>
+                <div class="form-group dynamic-field" id="field-channel">
+                    <label for="channel">Channel Name</label>
+                    <input type="text" name="channel" id="channel" placeholder="e.g. 3Blue1Brown" value="{{ form_data.get('channel', '') }}">
+                </div>
+            </div>
+
+            <!-- News / Blog Fields -->
+            <div class="form-row">
+                <div class="form-group dynamic-field" id="field-publication_name">
+                    <label for="publication_name">Publication / Blog Name</label>
+                    <input type="text" name="publication_name" id="publication_name" placeholder="e.g. The Irish Times" value="{{ form_data.get('publication_name', '') }}">
+                </div>
+                <div class="form-group dynamic-field" id="field-day_month">
+                    <label for="day_month">Day & Month</label>
+                    <input type="text" name="day_month" id="day_month" placeholder="e.g. 15 March" value="{{ form_data.get('day_month', '') }}">
+                </div>
+            </div>
+
+            <!-- Dataset Fields -->
+            <div class="form-row">
+                <div class="form-group dynamic-field" id="field-dataset_version">
+                    <label for="dataset_version">Dataset Version</label>
+                    <input type="text" name="dataset_version" id="dataset_version" placeholder="e.g. 2.1" value="{{ form_data.get('dataset_version', '') }}">
+                </div>
+                <div class="form-group dynamic-field" id="field-distributor">
+                    <label for="distributor">Distributor</label>
+                    <input type="text" name="distributor" id="distributor" placeholder="e.g. Kaggle" value="{{ form_data.get('distributor', '') }}">
+                </div>
+            </div>
+
+            <button type="submit" class="btn-primary">Format Reference</button>
+        </form>
+    </div>
+
+    {% if result %}
+    <div class="result-section">
+        <h2>Formatted Reference</h2>
+        <div class="result-box" id="result-reference">
+            {{ result | safe }}
+        </div>
+        <button class="btn-copy" onclick="copyToClipboard('result-reference')">Copy Reference</button>
+
+        <h3>In-text Citation</h3>
+        <div class="result-box" id="result-inline">
+            {{ inline | safe }}
+        </div>
+        <button class="btn-copy" onclick="copyToClipboard('result-inline')">Copy Citation</button>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    const SOURCE_TYPE_FIELDS = {{ source_type_fields | safe }};
+</script>
+{% endblock %}
